@@ -1,0 +1,25 @@
+// product-service 모듈 - 상품 관리, 장바구니
+
+plugins {
+    id 'org.springframework.boot'
+}
+
+dependencies {
+    // 공통 모듈
+    implementation project(':common')
+
+    // Spring Web
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+
+    // Spring Data JPA
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+
+    // Validation
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+
+    // MySQL
+    runtimeOnly 'com.mysql:mysql-connector-j'
+
+    // Redis
+    implementation 'org.springframework.boot:spring-boot-starter-data-redis'
+}
