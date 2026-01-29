@@ -16,10 +16,10 @@
 - [x] docker-compose.yml 생성 (개발 환경)
 
 ### 화요일 (2시간) - Entity & Repository
-- [ ] User Entity 생성 (`@Entity`, `@Table`)
-- [ ] UserRole Enum 생성 (USER, ADMIN)
-- [ ] UserRepository 인터페이스 생성
-- [ ] JPA 기본 어노테이션 학습 (`@Id`, `@Column`, `@Enumerated`)
+- [x] User Entity 생성 (`@Entity`, `@Table`)
+- [x] UserRole Enum 생성 (USER, ADMIN)
+- [x] UserRepository 인터페이스 생성
+- [x] JPA 기본 어노테이션 학습 (`@Id`, `@Column`, `@Enumerated`)
 
 ### 수요일 (2시간) - Service & DTO
 - [ ] RegisterRequest DTO 생성
@@ -150,7 +150,7 @@
 
 | 주차 | 진행률 | 상태 |
 |------|--------|------|
-| 1주차 | 🟩⬜⬜⬜⬜ (20%) | 진행중 |
+| 1주차 | 🟩🟩⬜⬜⬜ (40%) | 진행중 |
 | 2주차 | ⬜⬜⬜⬜⬜ (0%) | 대기 |
 | 3주차 | ⬜⬜⬜⬜⬜ (0%) | 대기 |
 | 4주차 | ⬜⬜⬜⬜⬜ (0%) | 대기 |
