@@ -22,11 +22,11 @@
 - [x] JPA 기본 어노테이션 학습 (`@Id`, `@Column`, `@Enumerated`)
 
 ### 수요일 (2시간) - Service & DTO
-- [ ] RegisterRequest DTO 생성
-- [ ] LoginRequest DTO 생성
-- [ ] UserResponse DTO 생성
-- [ ] UserService 구현 (회원가입, 조회)
-- [ ] PasswordEncoder 설정
+- [x] RegisterRequest DTO 생성
+- [x] LoginRequest DTO 생성
+- [x] UserResponse DTO 생성
+- [x] UserService 구현 (회원가입, 조회)
+- [x] PasswordEncoder 설정
 
 ### 목요일 (2시간) - Controller & Validation
 - [ ] UserController 구현
@@ -150,7 +150,7 @@
 
 | 주차 | 진행률 | 상태 |
 |------|--------|------|
-| 1주차 | 🟩🟩⬜⬜⬜ (40%) | 진행중 |
+| 1주차 | 🟩🟩🟩⬜⬜ (60%) | 진행중 |
 | 2주차 | ⬜⬜⬜⬜⬜ (0%) | 대기 |
 | 3주차 | ⬜⬜⬜⬜⬜ (0%) | 대기 |
 | 4주차 | ⬜⬜⬜⬜⬜ (0%) | 대기 |
