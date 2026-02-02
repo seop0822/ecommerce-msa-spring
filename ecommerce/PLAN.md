@@ -29,10 +29,10 @@
 - [x] PasswordEncoder 설정
 
 ### 목요일 (2시간) - Controller & Validation
-- [ ] UserController 구현
-- [ ] @Valid 검증 적용
-- [ ] GlobalExceptionHandler 구현
-- [ ] API 테스트 (Postman/REST Client)
+- [x] UserController 구현
+- [x] @Valid 검증 적용
+- [x] GlobalExceptionHandler 구현
+- [x] API 테스트 (Postman/REST Client)
 
 ### 토요일 (5시간) - JWT & Security
 - [ ] Spring Security 설정
@@ -150,7 +150,7 @@
 
 | 주차 | 진행률 | 상태 |
 |------|--------|------|
-| 1주차 | 🟩🟩🟩⬜⬜ (60%) | 진행중 |
+| 1주차 | 🟩🟩🟩🟩⬜ (80%) | 진행중 |
 | 2주차 | ⬜⬜⬜⬜⬜ (0%) | 대기 |
 | 3주차 | ⬜⬜⬜⬜⬜ (0%) | 대기 |
 | 4주차 | ⬜⬜⬜⬜⬜ (0%) | 대기 |

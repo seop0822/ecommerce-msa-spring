@@ -32,17 +32,6 @@
 
 ---
 
-## 3. is_active vs deleted_at?
-
-**질문:** Soft Delete 할 때 is_active 쓰면 안 되나?
-
-**답변:**
-- `is_active = FALSE` → 언제 삭제됐는지 모름
-- `deleted_at = '2026-01-30 15:00'` → 삭제 시점 알 수 있음
-- Laravel도 `deleted_at` 사용
-
----
-
 ## 4. Product와 Stock 분리해야 하나?
 
 **질문:** 재고를 별도 테이블로 분리하면 락 충돌이 줄어드나?
@@ -79,6 +68,93 @@
 - order_db와 product_db는 **물리적으로 다른 DB**
 - FK는 같은 DB 안에서만 가능
 - MSA는 ID만 저장하고 API로 조회
+
+---
+
+## 7. MySQL 8.0 연결 오류 (Public Key Retrieval)
+
+**질문:** MySQL 8.0에 연결하면 `Public Key Retrieval is not allowed` 에러가 나는데?
+
+**답변:**
+MySQL 8.0부터 `caching_sha2_password` 인증 방식 도입
+
+```
+클라이언트 → 서버에게 공개키 요청 → 비밀번호 암호화 → 전송
+```
+
+공개키를 네트워크로 받으면 **중간자 공격(MITM) 위험!**
+
+### 해결 방법 비교
+
+| 방법 | 원리 | 용도 |
+|------|------|------|
+| `allowPublicKeyRetrieval=true` | 위험 감수하고 공개키 받기 | 혼자 개발 |
+| `useSSL=true` | 채널 암호화로 안전하게 | 운영 환경 |
+| `mysql_native_password` | 구 방식 사용 (공개키 안 씀) | **팀 개발 (추천)** |
+
+### 베스트 프랙티스 (docker-compose)
+
+```yaml
+mysql:
+  command:
+    - --default-authentication-plugin=mysql_native_password  # 핵심!
+    - --character-set-server=utf8mb4
+```
+
+팀원 모두가 `allowPublicKeyRetrieval` 안 써도 됨!
+
+---
+
+## 8. 에러 로그 확인 및 디버깅하는 법
+
+**질문:** Spring 실행 안 될 때 어떻게 에러 확인해?
+
+**답변:**
+
+### 로그 확인 명령어
+
+```powershell
+# Spring 상세 로그
+.\gradlew.bat :user-service:bootRun --stacktrace
+
+# 에러만 필터링
+.\gradlew.bat :user-service:bootRun 2>&1 | Select-String -Pattern "Caused by|Exception"
+```
+
+### 핵심: "Caused by" 찾기
+
+```
+Caused by: com.mysql.cj.exceptions.CJCommunicationsException
+...
+Public Key Retrieval is not allowed
+```
+→ `com.mysql` = MySQL 문제, `Public Key` = 인증 문제
+
+### 에러 메시지별 원인
+
+| 에러 | 원인 |
+|------|------|
+| `Connection refused` | Docker 안 켜짐 |
+| `Unknown database` | DB 없음 |
+| `Access denied` | 비밀번호 틀림 |
+| `Public Key Retrieval` | MySQL 8.0 인증 |
+
+### 언제 뭘 재시작?
+
+| 변경 | 재시작 |
+|------|--------|
+| `.java` 수정 | Spring만 |
+| `.yml` 수정 | Spring만 |
+| `docker-compose.yml` | Docker만 |
+| DB 초기화 필요 | Docker (`--volumes`) |
+
+### Docker 상태 확인
+
+```powershell
+docker ps -a                          # 컨테이너 상태
+docker logs ecommerce-mysql           # MySQL 로그
+docker exec ecommerce-mysql mysql -uroot -proot -e "SELECT 1"  # 접속 테스트
+```
 
 ---
 

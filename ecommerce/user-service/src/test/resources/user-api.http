@@ -1,0 +1,37 @@
+### User Service API 테스트
+### IntelliJ HTTP Client 또는 VS Code REST Client 사용
+
+### 변수
+@baseUrl = http://localhost:8081
+
+### ===============================
+### 회원 API
+### ===============================
+
+### 회원가입
+POST {{baseUrl}}/api/users
+Content-Type: application/json
+
+{
+  "email": "test@example.com",
+  "password": "password123",
+  "name": "홍길동",
+  "phone": "010-1234-5678"
+}
+
+### 회원가입 - Validation 실패 테스트
+POST {{baseUrl}}/api/users
+Content-Type: application/json
+
+{
+  "email": "invalid-email",
+  "password": "short",
+  "name": "",
+  "phone": "not-a-phone"
+}
+
+### 회원 조회
+GET {{baseUrl}}/api/users/1
+
+### 회원 탈퇴 (Soft Delete)
+DELETE {{baseUrl}}/api/users/1
