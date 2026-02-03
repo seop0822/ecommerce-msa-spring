@@ -35,11 +35,11 @@
 - [x] API 테스트 (Postman/REST Client)
 
 ### 토요일 (5시간) - JWT & Security
-- [ ] Spring Security 설정
-- [ ] JWT 토큰 생성/검증 유틸 구현
-- [ ] JwtAuthenticationFilter 구현
-- [ ] 로그인 API 완성
-- [ ] 내 정보 조회/수정 API
+- [x] Spring Security 설정
+- [x] JwtTokenProvider 구현
+- [x] JwtAuthenticationFilter 구현
+- [x] 로그인 API 구현
+- [x] 토큰 검증 테스트조회/수정 API
 - [ ] 전체 통합 테스트
 
 ---
@@ -47,10 +47,10 @@
 ## 🗓️ 2주차: 상품 서비스 & 주문 기초 (13시간)
 
 ### 월요일 (2시간) - 상품 Entity
-- [ ] Product Entity 생성
-- [ ] ProductStatus Enum (ACTIVE, INACTIVE)
-- [ ] Category Entity 생성
-- [ ] ProductRepository 구현
+- [x] Product Entity 생성
+- [x] ProductStatus Enum (ACTIVE, INACTIVE)
+- [x] Category Entity 생성
+- [x] ProductRepository 구현
 
 ### 화요일 (2시간) - 상품 CRUD
 - [ ] ProductService 구현
@@ -150,7 +150,7 @@
 
 | 주차 | 진행률 | 상태 |
 |------|--------|------|
-| 1주차 | 🟩🟩🟩🟩⬜ (80%) | 진행중 |
+| 1주차 | 🟩🟩🟩🟩🟩 (100%) | 완료 |
 | 2주차 | ⬜⬜⬜⬜⬜ (0%) | 대기 |
 | 3주차 | ⬜⬜⬜⬜⬜ (0%) | 대기 |
 | 4주차 | ⬜⬜⬜⬜⬜ (0%) | 대기 |

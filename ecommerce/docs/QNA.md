@@ -158,6 +158,84 @@ docker exec ecommerce-mysql mysql -uroot -proot -e "SELECT 1"  # 접속 테스�
 
 ---
 
+## 9. `ResponseEntity<ApiResponse<LoginResponse>>` 이게 뭐야?
+
+**질문:** 이런 중첩 제네릭은 어떻게 읽어?
+
+**답변:**
+```java
+ResponseEntity<ApiResponse<LoginResponse>>
+      ↓            ↓           ↓
+  HTTP 응답    공통 래퍼      실제 데이터
+```
+
+### 분해
+```java
+LoginResponse data = ...;                          // 1. 실제 데이터
+ApiResponse<LoginResponse> wrapped = ApiResponse.success(data);  // 2. 래퍼로 감싸기
+ResponseEntity<...> response = ResponseEntity.ok(wrapped);       // 3. HTTP 응답
+```
+
+### 제네릭 타입 추론
+```java
+ApiResponse.success(loginResponse)
+// → T가 LoginResponse로 자동 추론
+// → ApiResponse<LoginResponse> 반환
+```
+
+**Laravel과 차이:**
+- Laravel: 타입 체크 없음 (`return response()->json($any)`)
+- Java: 컴파일 시점에 타입 체크 (잘못된 타입이면 빌드 에러)
+
+---
+
+## 10. JWT 동작 원리
+
+**질문:** JWT는 어떻게 동작해?
+
+### JWT 구조
+```
+xxxxx.yyyyy.zzzzz
+Header.Payload.Signature
+```
+
+| 부분 | 내용 |
+|------|------|
+| **Header** | 알고리즘 정보 (`HS256`) |
+| **Payload** | 사용자 데이터 (userId, email, role) |
+| **Signature** | 위변조 검증용 (비밀키로 서명) |
+
+### 토큰 생성 (로그인 시)
+```java
+Jwts.builder()
+    .subject("1")                    // userId
+    .claim("email", "test@test.com")
+    .claim("role", "USER")
+    .signWith(secretKey)             // 비밀키로 서명
+    .compact();
+```
+
+### 토큰 검증 (요청마다)
+```java
+Jwts.parser()
+    .verifyWith(secretKey)           // 같은 비밀키로 검증
+    .parseSignedClaims(token)
+    .getPayload();
+```
+
+### 전체 흐름
+```
+로그인 → JWT 발급 → 클라이언트 저장
+    ↓
+다음 요청: Authorization: Bearer {token}
+    ↓
+JwtAuthenticationFilter가 검증
+    ↓
+검증 성공 → 요청 처리
+```
+
+---
+
 ## 🔖 선생님께 질문할 것
 
 > order_items에 product_id를 저장하는 게 실무에서 일반적인가요?

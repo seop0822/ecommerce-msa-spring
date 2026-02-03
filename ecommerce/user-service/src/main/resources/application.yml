@@ -36,8 +36,9 @@ server:
 
 # JWT 설정
 jwt:
-  secret: your-256-bit-secret-key-for-jwt-signing-minimum-32-characters
-  expiration: 86400000
+  secret: your-256-bit-secret-key-for-jwt-signing-minimum-32-characters-here
+  access-expiration: 3600000     # 1시간 (밀리초)
+  refresh-expiration: 604800000  # 7일 (밀리초)
 
 logging:
   level:

@@ -3,12 +3,14 @@
 
 ### 변수
 @baseUrl = http://localhost:8081
+@accessToken = {{login.response.body.data.accessToken}}
 
 ### ===============================
-### 회원 API
+### 인증 API
 ### ===============================
 
 ### 회원가입
+# @name register
 POST {{baseUrl}}/api/users
 Content-Type: application/json
 
@@ -19,19 +21,35 @@ Content-Type: application/json
   "phone": "010-1234-5678"
 }
 
-### 회원가입 - Validation 실패 테스트
-POST {{baseUrl}}/api/users
+### 로그인
+# @name login
+POST {{baseUrl}}/api/auth/login
 Content-Type: application/json
 
 {
-  "email": "invalid-email",
-  "password": "short",
-  "name": "",
-  "phone": "not-a-phone"
+  "email": "test@example.com",
+  "password": "password123"
 }
 
-### 회원 조회
-GET {{baseUrl}}/api/users/1
+### 토큰 갱신
+POST {{baseUrl}}/api/auth/refresh
+Authorization: Bearer {{accessToken}}
 
-### 회원 탈퇴 (Soft Delete)
+### ===============================
+### 회원 API (인증 필요)
+### ===============================
+
+### 회원 조회 (토큰 필요)
+GET {{baseUrl}}/api/users/1
+Authorization: Bearer {{accessToken}}
+
+### 회원 탈퇴 (토큰 필요)
 DELETE {{baseUrl}}/api/users/1
+Authorization: Bearer {{accessToken}}
+
+### ===============================
+### 테스트 시나리오
+### ===============================
+# 1. 회원가입 실행
+# 2. 로그인 실행 → accessToken 받음
+# 3. 회원 조회 시 Authorization 헤더에 토큰 포함
