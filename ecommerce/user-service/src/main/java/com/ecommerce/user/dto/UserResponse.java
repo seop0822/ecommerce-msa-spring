@@ -1,7 +1,7 @@
 package com.ecommerce.user.dto;
 
 import com.ecommerce.user.domain.User;
-import com.ecommerce.user.domain.UserRole;
+import com.ecommerce.common.domain.UserRole;
 import java.time.LocalDateTime;
 
 public record UserResponse(

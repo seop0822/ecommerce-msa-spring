@@ -21,12 +21,14 @@ public enum ErrorCode {
 
     // 상품
     PRODUCT_NOT_FOUND(404, "상품을 찾을 수 없습니다."),
+    CATEGORY_NOT_FOUND(404, "카테고리를 찾을 수 없습니다."),
     INSUFFICIENT_STOCK(400, "재고가 부족합니다."),
 
     // 주문
     ORDER_NOT_FOUND(404, "주문을 찾을 수 없습니다."),
     INVALID_ORDER_STATUS(400, "잘못된 주문 상태입니다."),
     CART_EMPTY(400, "장바구니가 비어있습니다."),
+    CART_NOT_FOUND(404, "장바구니를 찾을 수 없습니다."),
 
     // 쿠폰
     COUPON_NOT_FOUND(404, "쿠폰을 찾을 수 없습니다."),

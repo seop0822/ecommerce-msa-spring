@@ -3,7 +3,7 @@ package com.ecommerce.user.service;
 import com.ecommerce.common.exception.BusinessException;
 import com.ecommerce.common.exception.ErrorCode;
 import com.ecommerce.user.domain.User;
-import com.ecommerce.user.domain.UserRole;
+import com.ecommerce.common.domain.UserRole;
 import com.ecommerce.user.dto.RegisterRequest;
 import com.ecommerce.user.dto.UserResponse;
 import com.ecommerce.user.repository.UserRepository;

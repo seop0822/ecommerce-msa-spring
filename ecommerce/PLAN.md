@@ -53,29 +53,32 @@
 - [x] ProductRepository 구현
 
 ### 화요일 (2시간) - 상품 CRUD
-- [ ] ProductService 구현
-- [ ] ProductController 구현
-- [ ] 상품 등록 (Admin 전용)
-- [ ] 상품 목록/상세 조회
+- [x] ProductService 구현
+- [x] ProductController 구현
+- [x] 상품 등록 (Admin 전용)
+- [x] 상품 목록/상세 조회
+- [ ] 상품 검색 (QueryDSL 사용)
 
 ### 수요일 (2시간) - 장바구니
-- [ ] Cart Entity 생성
-- [ ] CartItem Entity 생성
-- [ ] CartService 구현
-- [ ] CartController 구현
+- [x] Cart Entity 생성
+- [x] CartItem Entity 생성
+- [x] CartRepository 및 기본 CRUD 구현
+- [x] CartService 구현
+- [x] CartController 구현
+- [ ] 장바구니 API 테스트 (cart-api.http)
 
 ### 목요일 (2시간) - ⭐ 주문 Entity 설계
-- [ ] Order Entity 생성
-- [ ] OrderItem Entity 생성
-- [ ] OrderStatus Enum 정의 (9개 상태)
-- [ ] ShippingInfo Embeddable 생성
+- [x] Order Entity 생성
+- [x] OrderItem Entity 생성
+- [x] OrderStatus Enum 정의 (9개 상태)
+- [x] ShippingInfo Embeddable 생성
 
 ### 토요일 (5시간) - 주문 기본 로직
-- [ ] OrderRepository 구현
-- [ ] OrderService 기본 구현
-- [ ] 주문 생성 API (단순 버전)
-- [ ] 주문 조회 API
-- [ ] 주문 상태 변경 로직
+- [x] OrderRepository 구현
+- [x] OrderService 기본 구현
+- [x] 주문 생성 API (단순 버전)
+- [x] 주문 조회 API
+- [/] 주문 상태 변경 로직 (취소 신청만 구현)
 
 ---
 

@@ -17,8 +17,14 @@ dependencies {
     // Validation
     implementation 'org.springframework.boot:spring-boot-starter-validation'
 
+    // OpenFeign (서비스 간 통신)
+    implementation 'org.springframework.cloud:spring-cloud-starter-openfeign:4.1.0'
+
     // MySQL
     runtimeOnly 'com.mysql:mysql-connector-j'
+
+    // Spring Security
+    implementation 'org.springframework.boot:spring-boot-starter-security'
 
     // Redis (분산 락, 캐싱)
     implementation 'org.springframework.boot:spring-boot-starter-data-redis'

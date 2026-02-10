@@ -4,6 +4,12 @@ dependencies {
     // Spring Web (Controller, ResponseEntity 등)
     implementation 'org.springframework.boot:spring-boot-starter-web'
     
+    // Spring Security & JWT (공통 인증/인가)
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'io.jsonwebtoken:jjwt-api:0.12.3'
+    runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.12.3'
+    runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.12.3'
+
     // JSON 처리
     implementation 'com.fasterxml.jackson.core:jackson-databind'
     implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310'

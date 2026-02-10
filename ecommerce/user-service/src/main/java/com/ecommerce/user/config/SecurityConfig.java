@@ -1,6 +1,6 @@
 package com.ecommerce.user.config;
 
-import com.ecommerce.user.security.JwtAuthenticationFilter;
+import com.ecommerce.common.security.JwtAuthenticationFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

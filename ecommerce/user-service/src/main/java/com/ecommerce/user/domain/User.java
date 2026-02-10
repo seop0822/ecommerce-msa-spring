@@ -3,6 +3,7 @@ package com.ecommerce.user.domain;
 import jakarta.persistence.*;
 import lombok.*;
 import java.time.LocalDateTime;
+import com.ecommerce.common.domain.UserRole;
 
 @Entity
 @Table(name = "users")
