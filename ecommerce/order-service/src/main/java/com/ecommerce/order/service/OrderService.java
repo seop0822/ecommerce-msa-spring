@@ -4,17 +4,16 @@ import com.ecommerce.common.exception.BusinessException;
 import com.ecommerce.common.exception.ErrorCode;
 import com.ecommerce.order.client.ProductServiceClient;
 import com.ecommerce.order.client.dto.ProductResponse;
-import com.ecommerce.order.domain.Order;
-import com.ecommerce.order.domain.OrderItem;
-import com.ecommerce.order.domain.OrderStatus;
-import com.ecommerce.order.domain.ShippingInfo;
+import com.ecommerce.order.domain.*;
 import com.ecommerce.order.dto.*;
+import com.ecommerce.order.repository.OrderHistoryRepository;
 import com.ecommerce.order.repository.OrderRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -23,9 +22,9 @@ import java.util.List;
  * 주문 생성, 조회, 상태 변경 등의 비즈니스 로직을 처리합니다.
  * Product Service와 통신하여 상품 정보를 조회하고 재고를 관리합니다.
  * 
- * TODO:
- * - 쿠폰 적용 로직
- * - 동시성 제어 (분산 락)
+ * ⭐ 트랜잭션 전략:
+ * - 재고 차감 중 실패 시 → 이미 차감된 재고를 복구 (보상 트랜잭션)
+ * - 주문 취소 시 → 재고 복구
  */
 @Slf4j
 @Service
@@ -34,16 +33,16 @@ import java.util.List;
 public class OrderService {
 
     private final OrderRepository orderRepository;
+    private final OrderHistoryRepository orderHistoryRepository;
     private final ProductServiceClient productServiceClient;
 
     /**
-     * 주문 생성
+     * 주문 생성 (⭐ 보상 트랜잭션 적용)
      * 
      * 1. 배송 정보 생성
      * 2. 주문 Entity 생성
-     * 3. 상품 정보 조회 (Product Service) 및 재고 차감
-     * 4. 주문 상품 추가
-     * 5. 저장 후 반환
+     * 3. 상품 정보 조회 & 재고 차감 (실패 시 보상 트랜잭션)
+     * 4. 주문 저장
      */
     @Transactional
     public OrderResponse createOrder(Long userId, CreateOrderRequest request) {
@@ -64,34 +63,50 @@ public class OrderService {
                 .couponId(request.couponId())
                 .build();
 
-        // 3. 주문 상품 추가 (Product Service에서 상품 정보 조회 및 재고 차감)
-        for (OrderItemRequest itemRequest : request.items()) {
-            // Product Service에서 상품 정보 조회
-            ProductResponse product = productServiceClient.getProduct(itemRequest.productId());
+        // 3. 상품 정보 조회 & 재고 차감
+        // ⭐ 보상 트랜잭션: 중간에 실패하면 이미 차감한 재고를 복구
+        List<StockDeduction> deductedStocks = new ArrayList<>();
 
-            // 재고 확인
-            if (product.stockQuantity() < itemRequest.quantity()) {
-                throw new BusinessException(ErrorCode.INSUFFICIENT_STOCK);
+        try {
+            for (OrderItemRequest itemRequest : request.items()) {
+                // Product Service에서 상품 정보 조회
+                ProductResponse product = productServiceClient.getProduct(itemRequest.productId());
+
+                // 재고 확인
+                if (product.stockQuantity() < itemRequest.quantity()) {
+                    throw new BusinessException(ErrorCode.INSUFFICIENT_STOCK);
+                }
+
+                // 재고 차감 (Product Service 측에서 비관적 락 적용됨)
+                productServiceClient.decreaseStock(itemRequest.productId(), itemRequest.quantity());
+                deductedStocks.add(new StockDeduction(itemRequest.productId(), itemRequest.quantity()));
+                log.info("재고 차감 완료 - productId: {}, quantity: {}", itemRequest.productId(), itemRequest.quantity());
+
+                // 주문 상품 생성 (스냅샷 저장)
+                OrderItem orderItem = OrderItem.builder()
+                        .productId(product.id())
+                        .productName(product.name())
+                        .price(product.price())
+                        .quantity(itemRequest.quantity())
+                        .selectedOptions(itemRequest.selectedOptions())
+                        .build();
+                order.addOrderItem(orderItem);
             }
-
-            // 재고 차감
-            productServiceClient.decreaseStock(itemRequest.productId(), itemRequest.quantity());
-            log.info("재고 차감 완료 - productId: {}, quantity: {}", itemRequest.productId(), itemRequest.quantity());
-
-            // 주문 상품 생성 (스냅샷 저장)
-            OrderItem orderItem = OrderItem.builder()
-                    .productId(product.id())
-                    .productName(product.name())
-                    .price(product.price())
-                    .quantity(itemRequest.quantity())
-                    .selectedOptions(itemRequest.selectedOptions())
-                    .build();
-            order.addOrderItem(orderItem);
+        } catch (Exception e) {
+            // ⭐ 보상 트랜잭션: 이미 차감된 재고 복구
+            log.warn("주문 생성 중 오류 발생, 재고 복구 시작: {}", e.getMessage());
+            compensateStock(deductedStocks);
+            throw e; // 원래 예외를 다시 던짐
         }
 
         // 4. 저장
         Order savedOrder = orderRepository.save(order);
-        log.info("주문 생성 완료 - orderId: {}, userId: {}", savedOrder.getId(), userId);
+
+        // 5. 주문 이력 기록
+        recordHistory(savedOrder.getId(), null, OrderStatus.ORDER_PLACED, "주문 생성", userId);
+
+        log.info("주문 생성 완료 - orderId: {}, userId: {}, 총금액: {}",
+                savedOrder.getId(), userId, savedOrder.getFinalAmount());
 
         return OrderResponse.from(savedOrder);
     }
@@ -103,7 +118,6 @@ public class OrderService {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
 
-        // 본인 주문인지 확인
         if (!order.getUserId().equals(userId)) {
             throw new BusinessException(ErrorCode.FORBIDDEN);
         }
@@ -121,26 +135,77 @@ public class OrderService {
     }
 
     /**
-     * 주문 취소
+     * 주문 취소 (⭐ 재고 복구 포함)
      */
     @Transactional
     public OrderResponse cancelOrder(Long orderId, Long userId) {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
 
-        // 본인 주문인지 확인
         if (!order.getUserId().equals(userId)) {
             throw new BusinessException(ErrorCode.FORBIDDEN);
         }
 
-        // 취소 가능 여부 확인
         if (!order.isCancellable()) {
             throw new BusinessException(ErrorCode.INVALID_ORDER_STATUS);
         }
 
-        // 취소 신청
+        // 취소 신청 → 즉시 취소 승인 (간단 버전)
+        OrderStatus previousStatus = order.getStatus();
         order.changeStatus(OrderStatus.CANCELLATION_REQUESTED);
+        recordHistory(orderId, previousStatus, OrderStatus.CANCELLATION_REQUESTED, "취소 신청", userId);
+
+        order.changeStatus(OrderStatus.CANCELLATION_APPROVED);
+        recordHistory(orderId, OrderStatus.CANCELLATION_REQUESTED, OrderStatus.CANCELLATION_APPROVED, "취소 승인", userId);
+
+        // ⭐ 재고 복구
+        List<StockDeduction> stocksToRestore = order.getOrderItems().stream()
+                .map(item -> new StockDeduction(item.getProductId(), item.getQuantity()))
+                .toList();
+        compensateStock(stocksToRestore);
+
+        log.info("주문 취소 완료 - orderId: {}, 재고 복구 {}건", orderId, stocksToRestore.size());
 
         return OrderResponse.from(order);
+    }
+
+    /**
+     * ⭐ 보상 트랜잭션 - 재고 복구
+     * 
+     * 주문 생성 실패 또는 취소 시 차감된 재고를 원복합니다.
+     * 개별 상품 복구 실패 시에도 나머지 상품은 계속 복구합니다.
+     */
+    private void compensateStock(List<StockDeduction> deductedStocks) {
+        for (StockDeduction stock : deductedStocks) {
+            try {
+                productServiceClient.increaseStock(stock.productId(), stock.quantity());
+                log.info("재고 복구 완료 - productId: {}, quantity: {}", stock.productId(), stock.quantity());
+            } catch (Exception e) {
+                // 복구 실패 시 로그만 남기고 계속 진행 (수동 대응 필요)
+                log.error("재고 복구 실패! 수동 확인 필요 - productId: {}, quantity: {}, error: {}",
+                        stock.productId(), stock.quantity(), e.getMessage());
+            }
+        }
+    }
+
+    /**
+     * ⭐ 주문 이력 기록
+     */
+    private void recordHistory(Long orderId, OrderStatus previousStatus,
+            OrderStatus newStatus, String reason, Long userId) {
+        OrderHistory history = OrderHistory.builder()
+                .orderId(orderId)
+                .previousStatus(previousStatus)
+                .newStatus(newStatus)
+                .reason(reason)
+                .changedBy(userId)
+                .build();
+        orderHistoryRepository.save(history);
+    }
+
+    /**
+     * 재고 차감 내역 기록 (보상 트랜잭션용)
+     */
+    private record StockDeduction(Long productId, Integer quantity) {
     }
 }

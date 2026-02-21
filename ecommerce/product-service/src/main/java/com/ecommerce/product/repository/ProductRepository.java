@@ -46,4 +46,9 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
      * 활성 상품 전체 (페이징)
      */
     Page<Product> findByDeletedAtIsNull(Pageable pageable);
+
+    /**
+     * 비관적 락을 분산 락으로 대체했으므로 제거됨
+     * 일반 조회를 위해 findByIdAndDeletedAtIsNull() 사용 권장
+     */
 }

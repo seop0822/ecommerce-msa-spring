@@ -118,9 +118,14 @@ public class ProductService {
 
     /**
      * 재고 차감 (주문 시)
+     * 
+     * 주의: 현재 이 메서드는 동시성 제어가 적용되어 있지 않습니다.
+     * 외부에서 Facade(예: RedissonLockStockFacade)를 통해 분산 락을 획득한 후 이 메서드를 호출해야만
+     * 동시성 문제가 발생하지 않습니다.
      */
     @Transactional
     public void decreaseStock(Long id, Integer quantity) {
+        // 분산 락 기반 조회 (비관적 락 제거됨)
         Product product = productRepository.findByIdAndDeletedAtIsNull(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.PRODUCT_NOT_FOUND));
 

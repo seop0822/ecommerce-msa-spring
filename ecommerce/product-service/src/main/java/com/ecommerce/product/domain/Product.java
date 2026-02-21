@@ -26,6 +26,14 @@ public class Product {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /**
+     * ⭐ 낙관적 락 - 동시 수정 감지
+     * JPA가 UPDATE 시 version 값을 자동으로 체크하고 증가시킴
+     * 동시에 같은 데이터를 수정하면 OptimisticLockException 발생
+     */
+    @Version
+    private Long version;
+
     @Column(nullable = false, length = 200)
     private String name;
 

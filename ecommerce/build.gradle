@@ -25,6 +25,10 @@ subprojects {
         }
     }
 
+    tasks.withType(JavaCompile) {
+        options.encoding = 'UTF-8'
+    }
+
     // Spring Boot BOM 관리
     dependencyManagement {
         imports {

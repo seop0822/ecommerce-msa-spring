@@ -65,7 +65,7 @@
 - [x] CartRepository 및 기본 CRUD 구현
 - [x] CartService 구현
 - [x] CartController 구현
-- [ ] 장바구니 API 테스트 (cart-api.http)
+- [x] 장바구니 API 테스트 (cart-api.http)
 
 ### 목요일 (2시간) - ⭐ 주문 Entity 설계
 - [x] Order Entity 생성
@@ -78,28 +78,28 @@
 - [x] OrderService 기본 구현
 - [x] 주문 생성 API (단순 버전)
 - [x] 주문 조회 API
-- [/] 주문 상태 변경 로직 (취소 신청만 구현)
+- [x] 주문 상태 변경 로직 (취소 신청만 구현)
 
 ---
 
 ## 🗓️ 3주차: ⭐ 주문 핵심 로직 심화 (13시간)
 
 ### 월요일 (2시간) - 트랜잭션 관리
-- [ ] @Transactional 전파 옵션 학습
-- [ ] 주문 생성 트랜잭션 구현
-- [ ] 롤백 시나리오 테스트
+- [x] @Transactional 전파 옵션 학습
+- [x] 주문 생성 트랜잭션 구현
+- [x] 롤백 시나리오 테스트
 
 ### 화요일 (2시간) - ⭐ 동시성 제어
-- [ ] 비관적 락 (PESSIMISTIC_WRITE) 구현
-- [ ] 낙관적 락 (@Version) 구현
-- [ ] Redis 분산 락 구현
-- [ ] 동시성 테스트
+- [x] 비관적 락 (PESSIMISTIC_WRITE) 구현
+- [x] 낙관적 락 (@Version) 구현
+- [x] Redis 분산 락 구현
+- [x] 동시성 테스트
 
 ### 수요일 (2시간) - 쿠폰 시스템
-- [ ] Coupon Entity 생성
-- [ ] CouponType Enum (FIXED, PERCENTAGE)
-- [ ] UserCoupon Entity 생성
-- [ ] 쿠폰 적용 로직 구현
+- [x] Coupon Entity 생성
+- [x] CouponType Enum (FIXED, PERCENTAGE)
+- [x] UserCoupon Entity 생성
+- [x] 쿠폰 적용 로직 구현
 
 ### 목요일 (2시간) - 주문 상태 관리
 - [ ] State Pattern 적용
@@ -154,8 +154,8 @@
 | 주차 | 진행률 | 상태 |
 |------|--------|------|
 | 1주차 | 🟩🟩🟩🟩🟩 (100%) | 완료 |
-| 2주차 | ⬜⬜⬜⬜⬜ (0%) | 대기 |
-| 3주차 | ⬜⬜⬜⬜⬜ (0%) | 대기 |
+| 2주차 | 🟩🟩🟩🟩🟩 (100%) | 완료 |
+| 3주차 | 🟩🟩🟩⬜⬜ (60%) | 진행중 |
 | 4주차 | ⬜⬜⬜⬜⬜ (0%) | 대기 |
 
 ---

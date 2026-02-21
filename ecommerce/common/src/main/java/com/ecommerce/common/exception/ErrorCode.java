@@ -13,6 +13,7 @@ public enum ErrorCode {
     FORBIDDEN(403, "접근 권한이 없습니다."),
     NOT_FOUND(404, "리소스를 찾을 수 없습니다."),
     INTERNAL_ERROR(500, "서버 내부 오류가 발생했습니다."),
+    LOCK_ACQUISITION_FAILED(500, "시스템 지연으로 요청을 처리하지 못했습니다. 다시 시도해주세요."),
 
     // 회원
     USER_NOT_FOUND(404, "사용자를 찾을 수 없습니다."),

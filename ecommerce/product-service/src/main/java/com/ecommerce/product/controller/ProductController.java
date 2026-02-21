@@ -13,6 +13,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import com.ecommerce.product.facade.RedissonLockStockFacade;
+
 /**
  * 상품 Controller
  * 
@@ -29,6 +31,7 @@ import org.springframework.web.bind.annotation.*;
 public class ProductController {
 
     private final ProductService productService;
+    private final RedissonLockStockFacade redissonLockStockFacade;
 
     /**
      * 상품 등록
@@ -109,13 +112,15 @@ public class ProductController {
     }
 
     /**
-     * 재고 차감 (주문 시 Order Service에서 호출)
+     * 재고 차감 (주문 시 Order Service에서 호출 - 분산 락 적용)
      */
     @PutMapping("/{id}/stock/decrease")
     public ResponseEntity<ApiResponse<Void>> decreaseStock(
             @PathVariable Long id,
             @RequestParam Integer quantity) {
-        productService.decreaseStock(id, quantity);
+
+        // ProductService 대신 Facade(분산 락) 호출
+        redissonLockStockFacade.decreaseStock(id, quantity);
         return ResponseEntity.ok(ApiResponse.success("재고 차감 완료", null));
     }
 
