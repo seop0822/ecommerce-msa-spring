@@ -2,6 +2,12 @@ spring:
   application:
     name: order-service
 
+application:
+  config:
+    product-url: http://localhost:8082
+    coupon-url: http://localhost:8085
+    name: order-service
+
   datasource:
     url: jdbc:mysql://localhost:3306/order_db?useSSL=false&serverTimezone=Asia/Seoul&characterEncoding=UTF-8
     driver-class-name: com.mysql.cj.jdbc.Driver

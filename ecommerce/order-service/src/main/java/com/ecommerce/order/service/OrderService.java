@@ -2,7 +2,10 @@ package com.ecommerce.order.service;
 
 import com.ecommerce.common.exception.BusinessException;
 import com.ecommerce.common.exception.ErrorCode;
+import com.ecommerce.order.client.CouponServiceClient;
 import com.ecommerce.order.client.ProductServiceClient;
+import com.ecommerce.order.client.dto.CalculateDiscountRequest;
+import com.ecommerce.order.client.dto.CalculateDiscountResponse;
 import com.ecommerce.order.client.dto.ProductResponse;
 import com.ecommerce.order.domain.*;
 import com.ecommerce.order.dto.*;
@@ -35,6 +38,7 @@ public class OrderService {
     private final OrderRepository orderRepository;
     private final OrderHistoryRepository orderHistoryRepository;
     private final ProductServiceClient productServiceClient;
+    private final CouponServiceClient couponServiceClient;
 
     /**
      * 주문 생성 (⭐ 보상 트랜잭션 적용)
@@ -99,10 +103,41 @@ public class OrderService {
             throw e; // 원래 예외를 다시 던짐
         }
 
-        // 4. 저장
+        // 4. 쿠폰 할인 계산 및 적용
+        if (request.couponId() != null) {
+            try {
+                CalculateDiscountRequest discountRequest = new CalculateDiscountRequest(
+                        userId, request.couponId(), order.getTotalAmount());
+                CalculateDiscountResponse discountResponse = couponServiceClient.calculateDiscount(userId,
+                        discountRequest);
+
+                order.applyDiscount(discountResponse.getDiscountAmount());
+                log.info("쿠폰 할인 적용 완료 - couponId: {}, 할인액: {}", request.couponId(),
+                        discountResponse.getDiscountAmount());
+            } catch (Exception e) {
+                // 할인 계산 실패 시 재고 복구 (보상 트랜잭션)
+                log.warn("쿠폰 할인 계산 중 오류 발생, 재고 복구 시작: {}", e.getMessage());
+                compensateStock(deductedStocks);
+                throw new BusinessException(ErrorCode.INTERNAL_ERROR, "쿠폰 적용 중 오류가 발생했습니다.");
+            }
+        }
+
+        // 5. 저장
         Order savedOrder = orderRepository.save(order);
 
-        // 5. 주문 이력 기록
+        // 6. 쿠폰 사용 처리 확정
+        if (request.couponId() != null) {
+            try {
+                couponServiceClient.useCoupon(request.couponId(), userId);
+                log.info("쿠폰 사용 확정 완료 - couponId: {}", request.couponId());
+            } catch (Exception e) {
+                // 쿠폰 사용 확정 실패 처리에 대한 보상 트랜잭션(주문취소, 재고복구)이 필요할 수 있음
+                // 우선 에러 로깅으로 기록
+                log.error("쿠폰 사용 확정 실패! 수동 확인 필요 - couponId: {}, error: {}", request.couponId(), e.getMessage());
+            }
+        }
+
+        // 7. 주문 이력 기록
         recordHistory(savedOrder.getId(), null, OrderStatus.ORDER_PLACED, "주문 생성", userId);
 
         log.info("주문 생성 완료 - orderId: {}, userId: {}, 총금액: {}",
@@ -150,13 +185,13 @@ public class OrderService {
             throw new BusinessException(ErrorCode.INVALID_ORDER_STATUS);
         }
 
-        // 취소 신청 → 즉시 취소 승인 (간단 버전)
-        OrderStatus previousStatus = order.getStatus();
-        order.changeStatus(OrderStatus.CANCELLATION_REQUESTED);
-        recordHistory(orderId, previousStatus, OrderStatus.CANCELLATION_REQUESTED, "취소 신청", userId);
+        // 취소 로직 (State Pattern 위임)
+        // 현재 상태가 취소 가능 상태인지 확인 후 CancelledState로 변경됨
+        OrderStatus previousStatus = order.getState().getStatus();
+        order.cancel();
 
-        order.changeStatus(OrderStatus.CANCELLATION_APPROVED);
-        recordHistory(orderId, OrderStatus.CANCELLATION_REQUESTED, OrderStatus.CANCELLATION_APPROVED, "취소 승인", userId);
+        // 이력 기록 로직은 간단히 원래 상태 -> 취소 승인 상태로 기록
+        recordHistory(orderId, previousStatus, OrderStatus.CANCELLATION_APPROVED, "취소 승인", userId);
 
         // ⭐ 재고 복구
         List<StockDeduction> stocksToRestore = order.getOrderItems().stream()

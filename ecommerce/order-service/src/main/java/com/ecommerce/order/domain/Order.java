@@ -14,6 +14,10 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.ecommerce.order.domain.state.OrderState;
+import com.ecommerce.order.domain.state.OrderPlacedState;
+import com.ecommerce.order.domain.state.OrderStateConverter;
+
 /**
  * 주문 Entity
  * 
@@ -39,10 +43,10 @@ public class Order {
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<OrderItem> orderItems = new ArrayList<>();
 
-    /** 주문 상태 */
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private OrderStatus status = OrderStatus.ORDER_PLACED;
+    /** 주문 상태 (State Pattern 적용) */
+    @Convert(converter = OrderStateConverter.class)
+    @Column(name = "status", nullable = false)
+    private OrderState state = new OrderPlacedState();
 
     /** 총 상품 금액 (할인 전) */
     @Column(nullable = false)
@@ -109,26 +113,46 @@ public class Order {
     }
 
     /**
-     * 상태 변경
-     * 
-     * @throws IllegalStateException 잘못된 상태 전이 시
+     * 상태 변경 (내부 State 클래스용)
      */
-    public void changeStatus(OrderStatus newStatus) {
-        if (!this.status.canTransitTo(newStatus)) {
-            throw new IllegalStateException(
-                    String.format("%s 상태에서 %s 상태로 변경할 수 없습니다.",
-                            this.status.getDescription(),
-                            newStatus.getDescription()));
-        }
-        this.status = newStatus;
+    public void changeState(OrderState newState) {
+        this.state = newState;
+    }
+
+    // --- State 위임 메서드 ---
+    public void pay() {
+        this.state.pay(this);
+    }
+
+    public void ship() {
+        this.state.ship(this);
+    }
+
+    public void deliver() {
+        this.state.deliver(this);
+    }
+
+    public void cancel() {
+        this.state.cancel(this);
+    }
+
+    public void refund() {
+        this.state.refund(this);
     }
 
     /**
-     * 취소 가능 여부 확인
+     * 취소 가능 여부 확인 (State 판단)
      */
     public boolean isCancellable() {
-        return this.status == OrderStatus.ORDER_PLACED
-                || this.status == OrderStatus.PAYMENT_COMPLETED
-                || this.status == OrderStatus.SHIPPING_PENDING;
+        try {
+            // 임시 복제본이나, 가상 동작을 수행해볼수 없으므로
+            // 단순 현재 상태 확인으로 대체
+            OrderStatus current = this.state.getStatus();
+            return current == OrderStatus.ORDER_PLACED
+                    || current == OrderStatus.PAYMENT_COMPLETED
+                    || current == OrderStatus.SHIPPING_PENDING;
+        } catch (Exception e) {
+            return false;
+        }
     }
 }
