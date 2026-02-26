@@ -16,6 +16,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -200,6 +201,46 @@ public class OrderService {
         compensateStock(stocksToRestore);
 
         log.info("주문 취소 완료 - orderId: {}, 재고 복구 {}건", orderId, stocksToRestore.size());
+
+        return OrderResponse.from(order);
+    }
+
+    /**
+     * 부분 취소
+     */
+    @Transactional
+    public OrderResponse partialCancelOrder(OrderPartialCancelRequest request, Long userId) {
+
+        // 1. 주문 조회 및 본인 확인
+        Order order = orderRepository.findById(request.orderId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
+
+        if (!order.getUserId().equals(userId)) {
+            throw new BusinessException(ErrorCode.FORBIDDEN, "본인의 주문만 취소할 수 있습니다.");
+        }
+
+        // 2. 취소할 주문 상품(OrderItem) 라인 찾기
+        OrderItem targetItem = order.getOrderItems().stream()
+                .filter(item -> item.getId().equals(request.orderItemId()))
+                .findFirst()
+                .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_INPUT, "해당 주문 상품을 찾울 수 없습니다."));
+
+        // 3. 해당 상품(targetItem) 취소 수량 반영
+        targetItem.cancel(request.cancelQuantity());
+
+        // 4. 취소된 수량만큼 '상품 서비스(ProductServiceClient)' 재고 복구
+        List<StockDeduction> stocksToRestore = List.of(
+                new StockDeduction(targetItem.getProductId(), request.cancelQuantity()));
+        compensateStock(stocksToRestore);
+        log.info("부분 취소로 인한 재고 1건 복구 완료 - orderItemId: {}, 수량: {}", targetItem.getId(), request.cancelQuantity());
+
+        // 5. 총 결제 금액 업데이트 (간소화: 할인 무시하고 단가 * 취소수량만큼 빼기)
+        BigDecimal cancelAmount = targetItem.getPrice().multiply(BigDecimal.valueOf(request.cancelQuantity()));
+        order.subtractTotalAmount(cancelAmount);
+
+        // 이력 기록 추가 (부분 취소 내역)
+        recordHistory(order.getId(), order.getState().getStatus(), order.getState().getStatus(),
+                "부분 취소 진행: " + request.cancelQuantity() + "개, 대상 아이템: " + targetItem.getId(), userId);
 
         return OrderResponse.from(order);
     }

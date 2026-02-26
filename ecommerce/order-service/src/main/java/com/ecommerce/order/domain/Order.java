@@ -113,6 +113,15 @@ public class Order {
     }
 
     /**
+     * 총 상품 금액 차감 (부분 취소 시)
+     */
+    public void subtractTotalAmount(BigDecimal amountToSubtract) {
+        this.totalAmount = this.totalAmount.subtract(amountToSubtract);
+        // 쿠폰 처리 정책에 따라 복잡해질 수 있으나, 간소화를 위해 할인금액은 그대로 두고 결제금액만 뺌
+        this.finalAmount = this.finalAmount.subtract(amountToSubtract);
+    }
+
+    /**
      * 상태 변경 (내부 State 클래스용)
      */
     public void changeState(OrderState newState) {

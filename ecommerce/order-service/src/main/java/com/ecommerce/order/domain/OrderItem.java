@@ -53,6 +53,9 @@ public class OrderItem {
     @Column(columnDefinition = "TEXT")
     private String selectedOptions;
 
+    @Column(nullable = false)
+    private int canceledQuantity = 0;
+
     @CreatedDate
     private LocalDateTime createdAt;
 
@@ -68,6 +71,17 @@ public class OrderItem {
 
     void setOrder(Order order) {
         this.order = order;
+    }
+
+    public void cancel(int cancelCount) {
+        if (cancelCount <= 0) {
+            throw new IllegalStateException("취소 수량은 0보다 커야 합니다.");
+        }
+
+        int remainingQuantity = this.quantity - this.canceledQuantity;
+        if (cancelCount > remainingQuantity) {
+            throw new IllegalArgumentException("취소할 수 있는 수량을 초과했습니다.");
+        }
     }
 
     /**
